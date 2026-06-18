@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一問一答 暗記カード</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .quiz-container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #eef0f2;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+        .category {
+            font-size: 14px;
+            font-weight: bold;
+            color: #2563eb;
+            background-color: #dbeafe;
+            padding: 6px 14px;
+            border-radius: 20px;
+        }
+        .progress {
+            font-size: 14px;
+            color: #6b7280;
+        }
+        .question-box {
+            font-size: 20px;
+            font-weight: bold;
+            line-height: 1.6;
+            color: #1f2937;
+            margin-bottom: 40px;
+            min-height: 80px;
+            text-align: left;
+        }
+        .answer-box {
+            background-color: #fef3c7;
+            border: 2px dashed #f59e0b;
+            border-radius: 8px;
+            padding: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #b45309;
+            margin-bottom: 40px;
+            min-height: 36px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .action-btn {
+            display: block;
+            width: 100%;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .btn-show { background-color: #10b981; }
+        .btn-show:hover { background-color: #059669; }
+        .btn-next { background-color: #3b82f6; }
+        .btn-next:hover { background-color: #2563eb; }
+        
+        .score { font-size: 48px; font-weight: bold; color: #3b82f6; margin: 20px 0; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <!-- クイズ画面 -->
+    <div id="quiz-screen">
+        <div class="header">
+            <span id="quiz-category" class="category">-</span>
+            <span id="quiz-progress" class="progress">1 / 15</span>
+        </div>
+        <div id="quiz-question" class="question-box">問題文がここに表示されます。</div>
+        
+        <!-- 答えを表示するエリア -->
+        <div id="answer-area" class="answer-box hidden">正解の答え</div>
+        
+        <!-- 操作ボタン -->
+        <button id="action-btn" class="action-btn btn-show" onclick="handleControl()">答えを見る</button>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result-screen" class="summary-container hidden">
+        <h2>15問 終了！</h2>
+        <p>お疲れ様でした。繰り返し解いて完璧に覚えましょう！</p>
+        <button class="action-btn btn-next" onclick="restartQuiz()">もう一度挑戦する</button>
+    </div>
+</div>
+
+<script>
+const allData = [
+    // 歴史 (1-56)
+    { cat: "歴史", q: "ギリシャ正教もしくは東方正教会とも呼ばれる、キリスト教の宗派の一つは？", a: "正教会" },
+    { cat: "歴史", q: "ローマ教皇を最高指導者として全世界に13億人以上の信徒を有する、キリスト教最大の宗派は？", a: "カトリック" },
+    { cat: "歴史", q: "カトリック教会の最高位聖職者の称号は？", a: "ローマ教皇" },
+    { cat: "歴史", q: "14〜16世紀に、ヨーロッパで見られた大規模な文化活動は？【再生を意味する】", a: "ルネサンス" },
+    { cat: "歴史", q: "16世紀のヨーロッパで展開された一連のキリスト教改革運動は？", a: "宗教改革" },
+    { cat: "歴史", q: "16世紀の宗教改革を通じて、カトリック教会から分離・独立したキリスト教の主要な宗派の一つは？", a: "プロテスタント" },
+    { cat: "歴史", q: "聖イグナチオ・デ・ロヨラ（1491〜1556）を中心とする7人の同志によって設立されたカトリックの男子修道会は？", a: "イエズス会" },
+    { cat: "歴史", q: "15世紀半ばから17世紀半ばまでのヨーロッパ人によるアフリカ・アジア・アメリカ大陸への大規模な航海が行われた時代は何と呼ばれる？", a: "大航海時代" },
+    { cat: "歴史", q: "1498年にインドに到達してヨーロッパとインドの海路で直接つなげた人は？", a: "バスコ・ダ・ガマ" },
+    { cat: "歴史", q: "1492年にカリブ海に到着した人物は？", a: "コロンブス" },
+    { cat: "歴史", q: "スペインの後援を受けて、初めて世界一周を遂げた人は？", a: "マゼラン" },
+    { cat: "歴史", q: "政治的・経済的に他の国の支配下に置かれ、自由に主権を行使できない国や地域のことを何と呼ぶ？", a: "植民地" },
+    { cat: "歴史", q: "種子島に漂着したポルトガル人がもたらした、長篠の戦いで織田信長の軍が使った物は？", a: "鉄砲" },
+    { cat: "歴史", q: "スペイン人のイエズス会の宣教師で、鹿児島に来航してキリスト教を伝えた人は？", a: "フランシスコ・ザビエル" },
+    { cat: "歴史", q: "戦国時代から江戸時代初期にかけて日本に来航したヨーロッパ人のうち、ポルトガル・スペインの人々を何と呼ぶ？", a: "南蛮人" },
+    { cat: "歴史", q: "16世紀後半に日本とポルトガル・スペインとの間で行われた貿易の名前は？", a: "南蛮貿易" },
+    { cat: "歴史", q: "安土で、市での税を免除、特定的な座を廃止した", a: "楽市楽座" },
+    { cat: "歴史", q: "織田信長を裏切った光秀を倒した人は？", a: "豊臣秀吉" },
+    { cat: "歴史", q: "室町幕府を滅ぼした人物は？", a: "織田信長" },
+    { cat: "歴史", q: "織田信長が室町幕府15代将軍足利義昭を擁して入京した1568年から、関ヶ原の戦いによって徳川家康の覇権が確立した1600年までの約30年間は何時代？", a: "安土桃山時代" },
+    { cat: "歴史", q: "検地によって決められた玄米の標準生産高は何と呼ばれる？", a: "石高" },
+    { cat: "歴史", q: "豊臣秀吉が日本全土で行った検地の名前は？", a: "太閤検地" },
+    { cat: "歴史", q: "農民が武器を持つことを禁じて領主がそれを没収することで、兵農分離を進める目的として行われたものは？", a: "刀狩" },
+    { cat: "歴史", q: "武士と農民、百姓との身分上・地域上の区別", a: "兵農分離" },
+    { cat: "歴史", q: "1592年、明の征服を目指し、約15万人の大軍を朝鮮に派遣した", a: "文禄の役" },
+    { cat: "歴史", q: "明との間で講和交渉が成立せず、1597年に再び戦いが始まる", a: "慶長の役" },
+    { cat: "歴史", q: "姫路城に代表される、新興大名や大商人の気風を反映した雄大な文化の名前は？", a: "桃山文化" },
+    { cat: "歴史", q: "唐獅子屏風を描いた人物は？", a: "狩野永徳" },
+    { cat: "歴史", q: "大名や豪商の交際手段として流行したものは？", a: "茶の湯" },
+    { cat: "歴史", q: "織田信長や豊臣秀吉に仕えた茶人はだれ？", a: "千利休" },
+    { cat: "歴史", q: "関ヶ原の戦いに勝って実権をにぎり、江戸幕府を開いた人物は？", a: "徳川家康" },
+    { cat: "歴史", q: "1600年に東軍徳川家康と西軍石田三成が戦って東軍が勝った戦いを何という？", a: "関ヶ原の戦い" },
+    { cat: "歴史", q: "関ヶ原の戦いに勝利した徳川家康は、征夷大将軍に任じられ幕府を創設したが、この幕府を何という？", a: "江戸幕府" },
+    { cat: "歴史", q: "徳川家康が豊臣氏を滅ぼした戦いを何という？", a: "大坂の陣" },
+    { cat: "歴史", q: "幕府の直接の支配地を何という？", a: "幕領" },
+    { cat: "歴史", q: "大名の領地とそれを支配する組織を何という？", a: "藩" },
+    { cat: "歴史", q: "江戸幕府において、幕府と藩が全国の土地と人々を支配する体制を何という？", a: "幕藩体制" },
+    { cat: "歴史", q: "江戸時代の大名のうち、徳川氏の一族を何という？", a: "親藩" },
+    { cat: "歴史", q: "江戸時代の大名のうち、関ヶ原の戦い以前から徳川氏に従っていた大名を何という？", a: "譜代大名" },
+    { cat: "歴史", q: "江戸時代の大名のうち、関ヶ原の戦い前後から徳川氏に従った大名で、江戸から遠い地に配置された大名を何という？", a: "外様大名" },
+    { cat: "歴史", q: "江戸幕府の職制のうち、政務を統轄していた常置の最高職を何という？", a: "老中" },
+    { cat: "歴史", q: "幕府最高の職ではあるが、非常のときにしか置かれなかった役職を何という？", a: "大老" },
+    { cat: "歴史", q: "大名を統制するために幕府が定めたきまりを何という？", a: "武家諸法度" },
+    { cat: "歴史", q: "江戸幕府3代の将軍で、参勤交代、鎖国を完成させた人物を何という？", a: "徳川家光" },
+    { cat: "歴史", q: "武家諸法度に定められた、大名が1年おきに江戸と領地の間を行き来する決まりを何という？", a: "参勤交代" },
+    { cat: "歴史", q: "徳川家康がすすめた朱印状を持った船による東南アジアとの貿易を何というか？", a: "朱印船貿易" },
+    { cat: "歴史", q: "江戸時代初期、海外貿易を盛んにするために幕府が発行した渡航許可証を何というか？", a: "朱印状" },
+    { cat: "歴史", q: "17世紀初め、東南アジア各地に進出した日本人がつくった集団的居住地を何というか？", a: "日本町" },
+    { cat: "歴史", q: "江戸時代初期、イギリスやオランダは、日本との貿易のための商館をどこに開設したか。", a: "平戸" },
+    { cat: "歴史", q: "1612年、江戸幕府がはじめ直轄領に出したキリスト教禁止令を何というか？", a: "禁教令" },
+    { cat: "歴史", q: "秀吉は島津征討の帰路、博多で突然キリスト教を邪法とする禁教政策を打ち出した。この法令を何という？", a: "バテレン追放令" },
+    { cat: "歴史", q: "鎖国の際にオランダと中国との貿易が許可された長崎の人工の島を何という？", a: "出島" },
+    { cat: "歴史", q: "1637年、キリスト教の弾圧に反対し、天草四郎を大将に九州地方で起こった一揆を何というか？", a: "島原・天草一揆" },
+    { cat: "歴史", q: "島原・天草一揆の総大将に擁立された少年はだれ？", a: "天草四郎" },
+    { cat: "歴史", q: "日本人の海外渡航を禁止し、外国との交渉を制限した政策を何というか？", a: "鎖国" },
+    { cat: "歴史", q: "江戸幕府が隠れキリシタンを見つけるために使った次の道具を何という？", a: "踏絵" },
+
+    // 地理 (1-57)
+    { cat: "地理", q: "本州、九州、四国は気候帯でいうと何帯？", a: "温帯" },
+    { cat: "地理", q: "北海道は気候帯でいうと何帯？", a: "亜寒帯" },
+    { cat: "地理", q: "日本の四季の変化をはっきりさせているものは？", a: "季節風" },
+    { cat: "地理", q: "日本の季節風のうち、夏の風は？", a: "南東の季節風" },
+    { cat: "地理", q: "日本の季節風のうち、冬の風は？", a: "北西の季節風" },
+    { cat: "地理", q: "冬に雪が多く、夏には乾燥する日本の気候は？", a: "日本海側の気候" },
+    { cat: "地理", q: "冬には晴天の日が多く、夏は雨が多い日本の気候は？", a: "太平洋側の気候" },
+    { cat: "地理", q: "1年を通して降水量が少なく、夏と冬、昼と夜の気温差が大きい日本の気候は？", a: "内陸の気候" },
+    { cat: "地理", q: "一年中温暖で降水量が少ない日本の気候は？", a: "瀬戸内の気候" },
+    { cat: "地理", q: "1年を通して雨が多く、冬も温暖な日本の気候は？", a: "南西諸島の気候" },
+    { cat: "地理", q: "変動帯に属する日本に非常に多い天災・地形要素の2つは？", a: "地震・火山" },
+    { cat: "地理", q: "地震の振動により水と砂を多く含む地面が一時的に液体のようになる現象は？", a: "液状化" },
+    { cat: "地理", q: "火山が大規模な噴火を起こしたとき、火口から噴出した高温ガスが火山灰とともに高速で流れる現象は？", a: "火砕流" },
+    { cat: "地理", q: "台風や発達した低気圧が海岸付近を通過するときにみられる海面の高まりを何という？", a: "高潮" },
+    { cat: "地理", q: "土や石が雨水などと一体となって、渓流や斜面を一気に流れ下る現象は？", a: "土石流" },
+    { cat: "地理", q: "東北地方にみられる夏の気温が上がらず、稲などの農作物に被害が出る災害は？", a: "冷害" },
+    { cat: "地理", q: "ひとりの女性が生涯に生む子どもの数の指標を何という？", a: "特殊合計出生率" },
+    { cat: "地理", q: "現在の日本の特殊合計出生率はおよそどれくらい？", a: "1.3" },
+    { cat: "地理", q: "生まれるこどもの数が減り、一方で高齢人口が占める割合が上がっている社会問題を何という？", a: "少子高齢化" },
+    { cat: "地理", q: "縦軸に年齢、横軸に各年齢層の男女の割合を取り、国や地域の人口構成を示したグラフは？", a: "人口ピラミッド" },
+    { cat: "地理", q: "県や市町村で作成する、地震や川の氾滅などによる被害を予測・視覚化した地図は？", a: "ハザードマップ" },
+    { cat: "地理", q: "国、都道府県や市町村が災害時に被災者の救助や支援を行うことを何という？", a: "公助" },
+    { cat: "地理", q: "災害時に自分自身や家族の力で身を守ることを何という？", a: "自助" },
+    { cat: "地理", q: "災害時に住民どうしが近所で協力して助け合うことを何という？", a: "共助" },
+    { cat: "地理", q: "東京・大阪・名古屋を中心とした、人口や機能が密集した地域をまとめて何という？", a: "三大都市圏" },
+    { cat: "地理", q: "都市部に人口が集中し、住宅不足、交通渋滞、通勤時の大混雑などが起きている状態を何という？", a: "過密" },
+    { cat: "地理", q: "都市部へ若い人たちが流出し、老年人口が高くなり、地域社会の維持が困難になる状態を何という？", a: "過疎" },
+    { cat: "地理", q: "金属の原料やエネルギー資源となる鉱物の総称を何という？", a: "鉱産資源" },
+    { cat: "地理", q: "金やレアメタルなど再利用可能な資源を含む、使用済みの家電や電子機器が国内に多くあることを例えた言葉は？", a: "都市鉱山" },
+    { cat: "地理", q: "二酸化炭素などの温室効果ガスの増加によって、地球全体の気温が少しずつ高くなる現象は？", a: "地球温暖化" },
+    { cat: "地理", q: "風力や太陽光など、繰り返し利用できる自然の力をエネルギー源とするエネルギーを何という？", a: "再生可能エネルギー" },
+    { cat: "地理", q: "限りある資源と環境を将来にわたって利用できるようにすることによって実現する社会を何という？", a: "持続可能な社会" },
+    { cat: "地理", q: "北陸や東北地方などで特にさかんな、主食を作る農業は？", a: "稲作" },
+    { cat: "地理", q: "大都市の消費者向けに、都市に近い立地で鮮度が高い野菜などを生産する農業は？", a: "近郊農業" },
+    { cat: "地理", q: "価格が高い時期に出荷するため、ビニールハウス等で野菜の生長を早めて時期をずらす栽培方法は？", a: "促成栽培" },
+    { cat: "地理", q: "促成栽培とは逆に、高冷地などを利用して作物の生長を遅らせて夏に出荷する栽培方法は？", a: "抑制栽培" },
+    { cat: "地理", q: "国内で消費する食料のうちの、国内生産でまかなえている割合を何という？", a: "食料自給率" },
+    { cat: "地理", q: "海岸近くや陸地からごく近い海で行う漁業は？", a: "沿岸漁業" },
+    { cat: "地理", q: "陸地から少し離れた海域で、1日〜数日かけて行う漁業は？", a: "沖合漁業" },
+    { cat: "地理", q: "陸地から遠く離れた世界の海域で、数か月〜1年以上かけて行う漁業は？", a: "遠洋漁業" },
+    { cat: "地理", q: "魚介類を人工的な人工のいけすやいかだなどで、人が大きくなるまで育てて増やす産業は？", a: "養殖業" },
+    { cat: "地理", q: "人工的に卵から育てた稚魚を一度海へ放流し、成長して戻ってきたものを捕る、資源を増やす漁業は？", a: "栽培漁業" },
+    { cat: "地理", q: "繊維・食品・印刷など、比較的軽量な製品を製造する工業分類は？", a: "軽工業" },
+    { cat: "地理", q: "高度経済成長期に臨海部で大きく伸びた、金属・機械・石油化学などの工業分類は？", a: "重化学工業" },
+    { cat: "地理", q: "石油ショックの後に大きく成長した、自動車や電気機器などを組み立てる工業は？", a: "機械工業" },
+    { cat: "地理", q: "高度な知識とハイテク技術が必要とされる、IC（半導体）などの工業は？", a: "先端技術産業" },
+    { cat: "地理", q: "戦前から日本の工業を引っ張ってきた「4大工業地帯」とはどこ？", a: "京浜、中京、阪神、北九州" },
+    { cat: "地理", q: "戦後、4大工業地帯を結ぶように臨海部に工業地域が拡大してできた、関東から九州に至る帯状の地域は？", a: "太平洋ベルト" },
+    { cat: "地理", q: "原材料を外国から輸入し、国内で高度な工業製品に加工した上で輸出する貿易形態は？", a: "加工貿易" },
+    { cat: "地理", q: "特定の国との貿易不均衡が原因で、国内の産業や社会、政治的な対立が生じる問題を何という？", a: "貿易摩擦" },
+    { cat: "地理", q: "安価な労働力を求めて海外に工場が移転することなどで、国内の工場が減り産業が衰退することを何という？", a: "産業の空洞化" },
+    { cat: "地理", q: "産業分類のうち、農業、林業、漁業などが属するものは？", a: "第1次産業" },
+    { cat: "地理", q: "産業分類のうち、鉱工業、製造業、建設業などが属するものは？", a: "第2次産業" },
+    { cat: "地理", q: "産業分類のうち、商業、運輸業、サービス業などが属するものは？", a: "第3次産業" },
+    { cat: "地理", q: "情報通信技術をアルファベット3文字で表現すると？", a: "ICT" },
+    { cat: "地理", q: "資源、燃料、重くてかさばる大型機械などを大量に安く運ぶのに最も適した輸送方法は？", a: "海上輸送" },
+    { cat: "地理", q: "電子部品や貴金属、魚介類・生花など、軽くて高価なものや鮮度が大切なものを素早く運ぶ輸送方法は？", a: "航空輸送" }
+];
+
+let quizQuestions = [];
+let currentIdx = 0;
+let isAnswerShowing = false;
+const TOTAL_QUESTIONS = 15;
+
+function startQuiz() {
+    const shuffled = [...allData].sort(() => 0.5 - Math.random());
+    quizQuestions = shuffled.slice(0, TOTAL_QUESTIONS);
+    currentIdx = 0;
+    isAnswerShowing = false;
+    
+    document.getElementById("quiz-screen").classList.remove("hidden");
+    document.getElementById("result-screen").classList.add("hidden");
+    showQuestion();
+}
+
+function showQuestion() {
+    const currentQ = quizQuestions[currentIdx];
+    
+    document.getElementById("quiz-category").innerText = currentQ.cat;
+    document.getElementById("quiz-progress").innerText = `${currentIdx + 1} / ${TOTAL_QUESTIONS}`;
+    document.getElementById("quiz-question").innerText = currentQ.q;
+    
+    // 答えエリアを隠す
+    const ansArea = document.getElementById("answer-area");
+    ansArea.innerText = currentQ.a;
+    ansArea.classList.add("hidden");
+    
+    // ボタンの状態を戻す
+    const btn = document.getElementById("action-btn");
+    btn.innerText = "答えを見る";
+    btn.className = "action-btn btn-show";
+    isAnswerShowing = false;
+}
+
+function handleControl() {
+    const btn = document.getElementById("action-btn");
+    const ansArea = document.getElementById("answer-area");
+    
+    if (!isAnswerShowing) {
+        // 答えを表示する
+        ansArea.classList.remove("hidden");
+        btn.innerText = "次の問題へ";
+        btn.className = "action-btn btn-next";
+        isAnswerShowing = true;
+    } else {
+        // 次の問題に進む
+        currentIdx++;
+        if (currentIdx < TOTAL_QUESTIONS) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+}
+
+function showResult() {
+    document.getElementById("quiz-screen").classList.add("hidden");
+    document.getElementById("result-screen").classList.remove("hidden");
+}
+
+function restartQuiz() {
+    startQuiz();
+}
+
+window.onload = startQuiz;
+</script>
+
+</body>
+</html>
